@@ -30,21 +30,22 @@ Install workspace dependencies from the repository root:
 pnpm install --frozen-lockfile
 ```
 
-Start the API server in one terminal. It listens on port `3000` in the
-development instructions below:
+Start the API server and web console together from the repository root:
+
+```sh
+pnpm dev
+```
+
+The API server uses port `3000`; the console uses port `5173` and opens the
+address printed in the terminal. Press `Ctrl+C` to stop both services. The
+development WebSocket proxy expects the API server at `127.0.0.1:3000`.
+
+To start either service on its own:
 
 ```sh
 PORT=3000 pnpm --filter @workspace/api-server run dev
-```
-
-Start the console in another terminal:
-
-```sh
 PORT=5173 BASE_PATH=/ pnpm --filter @workspace/eagler-console run dev
 ```
-
-Open the Vite URL shown in the console output. The console's development
-WebSocket proxy expects the API server at `127.0.0.1:3000`.
 
 To run the API server on a different port, update the WebSocket proxy target in
 [`artifacts/eagler-console/vite.config.ts`](./artifacts/eagler-console/vite.config.ts)
