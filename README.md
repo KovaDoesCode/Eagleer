@@ -128,3 +128,11 @@ scripts/            Workspace scripts
 ## License
 
 This project is licensed under the MIT License.
+
+
+## AI Usage
+
+AI/CoPilot was used to create this README and for the frontend. The backend is human made.
+
+
+## This was originally made in replit so ya :p 
