@@ -64,6 +64,10 @@ is served from a non-root `BASE_PATH`.
    URL-encoded credentials if the proxy URL contains special characters.
 5. Enter `help` in the terminal for the supported commands.
 
+Bot Control defaults, protocol settings, commands, transport, runtime limits,
+and validation limits can be edited in
+[`botConfig.ts`](./artifacts/eagler-console/src/config/botConfig.ts).
+
 The **Server Checker** and **Test server** controls check server availability.
 For servers that require authentication, use the appropriate server command
 only when authorized.

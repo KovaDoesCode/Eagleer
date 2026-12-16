@@ -1753,6 +1753,26 @@
 .bot-connection-status.connecting { color: #a77517; }
 .bot-connection-status.error { color: #c83350; }
 
+.bot-command-preview {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+  color: #8793a8;
+  font-size: 9px;
+}
+
+.bot-command-preview code {
+  overflow: hidden;
+  padding: 6px 8px;
+  border: 1px solid rgba(148, 163, 184, .14);
+  border-radius: 6px;
+  color: #bae6fd;
+  background: #080b14;
+  font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bot-log-card {
   display: flex;
   min-height: 0;

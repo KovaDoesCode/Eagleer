@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Bot, Globe2, MessageCircle, Radio, ScrollText, Server, ShieldCheck, Square } from "lucide-react";
 import { WorkspaceTabs } from "@/components/WorkspaceTabs";
-import type { BotConnectionRequest, BotHook } from "@/hooks/useBot";
+import { BOT_CONFIG, buildConnectionCommand, type BotFormConfig } from "@/config/botConfig";
+import type { BotHook } from "@/hooks/useBot";
 
 interface BotPageProps {
   bot: BotHook;
@@ -11,14 +12,16 @@ interface BotPageProps {
 
 export function BotPage({ bot, onBack, onNavigate }: BotPageProps) {
   const logRef = useRef<HTMLDivElement>(null);
-  const [protocol, setProtocol] = useState<BotConnectionRequest["protocol"]>("minecraft");
-  const [host, setHost] = useState("");
-  const [port, setPort] = useState("25565");
-  const [username, setUsername] = useState("EagleBot");
-  const [version, setVersion] = useState("");
-  const [secure, setSecure] = useState(true);
+  const [protocol, setProtocol] = useState<BotFormConfig["protocol"]>(BOT_CONFIG.defaults.protocol);
+  const [host, setHost] = useState<string>(BOT_CONFIG.defaults.host);
+  const [port, setPort] = useState<string>(BOT_CONFIG.defaults.port);
+  const [username, setUsername] = useState<string>(BOT_CONFIG.defaults.username);
+  const [version, setVersion] = useState<string>(BOT_CONFIG.defaults.version);
+  const [secure, setSecure] = useState<boolean>(BOT_CONFIG.defaults.secure);
   const [chatMessage, setChatMessage] = useState("");
   const [error, setError] = useState("");
+  const connectionConfig: BotFormConfig = { protocol, host, port, username, version, secure };
+  const connectionCommand = buildConnectionCommand(connectionConfig);
 
   useEffect(() => {
     const logList = logRef.current;
@@ -31,35 +34,40 @@ export function BotPage({ bot, onBack, onNavigate }: BotPageProps) {
     const cleanUsername = username.trim();
     const serverPort = Number(port);
 
-    if (!cleanHost || /\s/.test(cleanHost)) {
+    if (!cleanHost || cleanHost.length > BOT_CONFIG.validation.maxHostLength || /\s/.test(cleanHost)) {
       setError("Enter a valid server address.");
       return;
     }
-    if (!Number.isInteger(serverPort) || serverPort < 1 || serverPort > 65535) {
+    if (
+      !Number.isInteger(serverPort) ||
+      serverPort < BOT_CONFIG.validation.minPort ||
+      serverPort > BOT_CONFIG.validation.maxPort
+    ) {
       setError("Port must be between 1 and 65535.");
       return;
     }
-    if (!/^[A-Za-z0-9_]{1,16}$/.test(cleanUsername)) {
-      setError("Bot name must be 1–16 letters, numbers, or underscores.");
+    if (
+      !cleanUsername ||
+      cleanUsername.length > BOT_CONFIG.validation.maxUsernameLength ||
+      !BOT_CONFIG.validation.usernamePattern.test(cleanUsername)
+    ) {
+      setError(`Bot name must be 1–${BOT_CONFIG.validation.maxUsernameLength} letters, numbers, or underscores.`);
+      return;
+    }
+    if (version.trim().length > BOT_CONFIG.validation.maxVersionLength || /\s/.test(version.trim())) {
+      setError(`Version must be ${BOT_CONFIG.validation.maxVersionLength} characters or fewer and contain no spaces.`);
       return;
     }
 
     setError("");
-    bot.sendConnection({
-      protocol,
-      host: cleanHost,
-      port: serverPort,
-      username: cleanUsername,
-      version: version.trim() || undefined,
-      secure,
-    });
+    bot.sendCommand(connectionCommand);
   };
 
   const submitChat = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = chatMessage.trim();
     if (!message) return;
-    bot.sendCommand(`chat ${message}`);
+    bot.sendCommand(`${BOT_CONFIG.commands.chat} ${message}`);
     setChatMessage("");
   };
 
@@ -92,17 +100,17 @@ export function BotPage({ bot, onBack, onNavigate }: BotPageProps) {
           <h1><Bot size={17} /> Bot Settings</h1>
           <label className="bot-field">
             <span>Bot Name</span>
-            <input value={username} maxLength={16} onChange={(event) => setUsername(event.target.value)} />
+            <input value={username} maxLength={BOT_CONFIG.validation.maxUsernameLength} onChange={(event) => setUsername(event.target.value)} />
           </label>
           <label className="bot-field">
             <span>Protocol</span>
             <select
               value={protocol}
               onChange={(event) => {
-                const nextProtocol = event.target.value as BotConnectionRequest["protocol"];
+                const nextProtocol = event.target.value as BotFormConfig["protocol"];
                 setProtocol(nextProtocol);
-                setPort(nextProtocol === "eagler" ? "443" : "25565");
-                setVersion(nextProtocol === "eagler" ? "1.12.2" : "");
+                setPort(BOT_CONFIG.protocolDefaults[nextProtocol].port);
+                setVersion(BOT_CONFIG.protocolDefaults[nextProtocol].version);
               }}
             >
               <option value="minecraft">Minecraft Java</option>
@@ -113,6 +121,7 @@ export function BotPage({ bot, onBack, onNavigate }: BotPageProps) {
             <span>Version</span>
             <input
               value={version}
+              maxLength={BOT_CONFIG.validation.maxVersionLength}
               onChange={(event) => setVersion(event.target.value)}
               placeholder={protocol === "eagler" ? "1.12.2" : "Auto detect"}
             />
@@ -127,7 +136,12 @@ export function BotPage({ bot, onBack, onNavigate }: BotPageProps) {
             <button type="submit" form="bot-connect-form" className="bot-action-button primary" disabled={bot.status === "connecting" || bot.status === "connected"}>
               <Bot size={14} /> {bot.status === "connecting" ? "Starting…" : bot.status === "connected" ? "Bot Online" : "Start Bot"}
             </button>
-            <button type="button" className="bot-action-button danger" onClick={() => bot.sendCommand("disconnect")} disabled={bot.status === "disconnected"}>
+            <button
+              type="button"
+              className="bot-action-button danger"
+              onClick={() => bot.sendCommand(BOT_CONFIG.commands.disconnect)}
+              disabled={bot.status === "disconnected"}
+            >
               <Square size={13} /> Stop
             </button>
             <button type="button" className="bot-action-button" onClick={bot.clearLogs}>
@@ -143,17 +157,34 @@ export function BotPage({ bot, onBack, onNavigate }: BotPageProps) {
             <form id="bot-connect-form" onSubmit={connect}>
               <label className="bot-field">
                 <span className="sr-only">Server address</span>
-                <input value={host} onChange={(event) => setHost(event.target.value)} placeholder="Server address" required />
+                <input
+                  value={host}
+                  maxLength={BOT_CONFIG.validation.maxHostLength}
+                  onChange={(event) => setHost(event.target.value)}
+                  placeholder="Server address"
+                  required
+                />
               </label>
               <label className="bot-field bot-port-field">
                 <span className="sr-only">Port</span>
-                <input type="number" value={port} onChange={(event) => setPort(event.target.value)} min={1} max={65535} required />
+                <input
+                  type="number"
+                  value={port}
+                  onChange={(event) => setPort(event.target.value)}
+                  min={BOT_CONFIG.validation.minPort}
+                  max={BOT_CONFIG.validation.maxPort}
+                  required
+                />
               </label>
               <button type="submit" className="bot-action-button primary" disabled={bot.status === "connecting" || bot.status === "connected"}>
                 <Server size={14} /> Connect
               </button>
             </form>
             <p className={`bot-connection-status ${bot.status}`}>{error || `Status: ${statusText}`}</p>
+            <div className="bot-command-preview">
+              <span>Command preview</span>
+              <code>{host.trim() ? connectionCommand : "Enter a server address to build the command."}</code>
+            </div>
           </section>
 
           <section className="bot-card bot-log-card">

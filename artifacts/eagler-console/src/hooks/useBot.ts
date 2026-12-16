@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { BOT_CONFIG } from "@/config/botConfig";
 
 export type BotStatus = "disconnected" | "connecting" | "connected" | "error";
 
@@ -45,7 +46,7 @@ let logIdCounter = 0;
 
 export function getWebSocketUrl() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${window.location.host}/ws`;
+  return `${proto}//${window.location.host}${BOT_CONFIG.transport.websocketPath}`;
 }
 
 export function useBot(enabled = true): BotHook {
@@ -63,7 +64,7 @@ export function useBot(enabled = true): BotHook {
         message,
         timestamp: new Date(),
       };
-      setLogs((prev) => [...prev.slice(-500), entry]);
+      setLogs((prev) => [...prev.slice(-BOT_CONFIG.runtime.maxLogEntries), entry]);
     },
     []
   );
@@ -107,7 +108,7 @@ export function useBot(enabled = true): BotHook {
       reconnectRef.current = setTimeout(() => {
         reconnectRef.current = null;
         connect(generation);
-      }, 3000);
+      }, BOT_CONFIG.runtime.reconnectDelayMs);
     };
 
     ws.onerror = () => {
