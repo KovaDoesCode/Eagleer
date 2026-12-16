@@ -51,11 +51,13 @@ To run the API server on a different port, update the WebSocket proxy target in
 [`artifacts/eagler-console/vite.config.ts`](./artifacts/eagler-console/vite.config.ts)
 as well. Both the API server and the Vite console require a `PORT`; the console
 also requires `BASE_PATH` (use `/` for local root hosting).
+The WebSocket endpoint remains at the site root (`/ws`) even when the console
+is served from a non-root `BASE_PATH`.
 
 ## Using the console
 
-1. Open **Eagleer Control**.
-2. Select **Minecraft** or **Eaglercraft**.
+1. Open **Bot Control** to configure one bot, or **Console** to use the command terminal.
+2. Select **Minecraft Java** or **Eaglercraft** in Bot Control.
 3. Enter the server address, port, and bot name. The version is optional;
    Eaglercraft defaults to `1.12.2`.
 4. Optionally enter a SOCKS5/SOCKS5h URL, then choose **Connect**. Use
@@ -127,4 +129,4 @@ scripts/            Workspace scripts
 
 ## License
 
-This project is licensed under the MIT License.
+This Eagleer is licensed under the MIT License.

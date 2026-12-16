@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Globe2, LockKeyhole, Network, PlugZap, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Globe2, LockKeyhole, Network, PlugZap, ShieldCheck, X } from "lucide-react";
 import type { BotConnectionRequest, BotHook } from "@/hooks/useBot";
 
 interface ConnectionFormProps {
   bot: BotHook;
   onConnected: () => void;
+  onHide: () => void;
 }
 
-export function ConnectionForm({ bot, onConnected }: ConnectionFormProps) {
+export function ConnectionForm({ bot, onConnected, onHide }: ConnectionFormProps) {
   const [protocol, setProtocol] = useState<BotConnectionRequest["protocol"]>("minecraft");
   const [host, setHost] = useState("");
   const [port, setPort] = useState("25565");
@@ -99,20 +100,31 @@ export function ConnectionForm({ bot, onConnected }: ConnectionFormProps) {
             <p>Choose a server and route for this session.</p>
           </div>
         </div>
-        <div className="connection-tabs" role="group" aria-label="Connection type">
+        <div className="connection-heading-actions">
+          <div className="connection-tabs" role="group" aria-label="Connection type">
+            <button
+              type="button"
+              className={protocol === "minecraft" ? "connection-tab active" : "connection-tab"}
+              onClick={() => selectProtocol("minecraft")}
+            >
+              <Network size={14} /> Minecraft
+            </button>
+            <button
+              type="button"
+              className={protocol === "eagler" ? "connection-tab active" : "connection-tab"}
+              onClick={() => selectProtocol("eagler")}
+            >
+              <Globe2 size={14} /> Eaglercraft
+            </button>
+          </div>
           <button
             type="button"
-            className={protocol === "minecraft" ? "connection-tab active" : "connection-tab"}
-            onClick={() => selectProtocol("minecraft")}
+            className="connection-hide-button"
+            onClick={onHide}
+            aria-label="Hide connection form"
+            title="Hide connection form"
           >
-            <Network size={14} /> Minecraft
-          </button>
-          <button
-            type="button"
-            className={protocol === "eagler" ? "connection-tab active" : "connection-tab"}
-            onClick={() => selectProtocol("eagler")}
-          >
-            <Globe2 size={14} /> Eaglercraft
+            <X size={15} />
           </button>
         </div>
       </div>

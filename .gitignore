@@ -1,1 +1,4 @@
 node_modules
+/artifacts/eagler-console/.env
+/artifacts/eagler-console/.env.*
+!/artifacts/eagler-console/.env.example

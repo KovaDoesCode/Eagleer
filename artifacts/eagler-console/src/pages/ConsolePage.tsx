@@ -2,15 +2,17 @@ import { useState } from "react";
 import { Terminal } from "@/components/Terminal";
 import { StatusPanel } from "@/components/StatusPanel";
 import { ConnectionForm } from "@/components/ConnectionForm";
-import { useBot } from "@/hooks/useBot";
+import { WorkspaceTabs } from "@/components/WorkspaceTabs";
+import type { BotHook } from "@/hooks/useBot";
 import { ArrowLeft, Cable, Cpu, Power, Radio } from "lucide-react";
 
 interface ConsolePageProps {
+  bot: BotHook;
   onBack: () => void;
+  onNavigate: (page: "bot" | "console") => void;
 }
 
-export function ConsolePage({ onBack }: ConsolePageProps) {
-  const bot = useBot();
+export function ConsolePage({ bot, onBack, onNavigate }: ConsolePageProps) {
   const [classicMode, setClassicMode] = useState(false);
   const [showConnection, setShowConnection] = useState(bot.status !== "connected");
 
@@ -33,6 +35,7 @@ export function ConsolePage({ onBack }: ConsolePageProps) {
         <header className="border-b border-green-900/40 px-4 py-2 flex items-center justify-between" style={{ background: "#111" }}>
           <div className="flex items-center gap-3">
             <button className="mc-btn mc-btn-sm" style={{ maxWidth: 90, fontSize: "6px" }} onClick={onBack}>← Home</button>
+            <WorkspaceTabs active="console" onNavigate={onNavigate} />
             <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
             <span className="text-green-300 font-bold tracking-widest text-sm uppercase" style={{ fontFamily: "monospace" }}>
               Eagleer V3
@@ -68,6 +71,7 @@ export function ConsolePage({ onBack }: ConsolePageProps) {
           <ArrowLeft size={15} />
           <span>Home</span>
         </button>
+        <WorkspaceTabs active="console" onNavigate={onNavigate} />
         <div className="console-brand">
           <span className="console-brand-mark"><Radio size={17} /></span>
           <span className="console-brand-name">EAGLEER</span>
@@ -103,21 +107,29 @@ export function ConsolePage({ onBack }: ConsolePageProps) {
       </header>
 
       <div className="console-workspace">
-        <main className="console-main">
+        <main className={showConnection ? "console-main" : "console-main connection-expanded"}>
           <div className="console-section-heading">
             <div>
               <p className="console-eyebrow">LIVE CONTROL</p>
               <h1>{bot.status === "connected" ? "Bot console" : "Connect to a server"}</h1>
             </div>
             {!showConnection && (
-              <button className="console-button secondary" onClick={() => setShowConnection(true)}>
+              <button
+                className="console-button secondary"
+                onClick={() => setShowConnection(true)}
+                aria-label="Show connection form"
+              >
                 <Cable size={15} /> New connection
               </button>
             )}
           </div>
 
           {showConnection && (
-            <ConnectionForm bot={bot} onConnected={() => setShowConnection(false)} />
+            <ConnectionForm
+              bot={bot}
+              onConnected={() => setShowConnection(false)}
+              onHide={() => setShowConnection(false)}
+            />
           )}
 
           <section className="console-terminal-card" aria-label="Command terminal">

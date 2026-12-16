@@ -43,18 +43,17 @@ export interface BotHook {
 
 let logIdCounter = 0;
 
-const WS_URL = (() => {
-  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+export function getWebSocketUrl() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const host = window.location.host;
-  return `${proto}//${host}${base.replace(/^\//, "/")}/ws`;
-})();
+  return `${proto}//${window.location.host}/ws`;
+}
 
-export function useBot(): BotHook {
+export function useBot(enabled = true): BotHook {
   const [state, setState] = useState<BotState>({ status: "disconnected" });
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const generationRef = useRef(0);
 
   const addLog = useCallback(
     (level: LogEntry["level"], message: string) => {
@@ -69,17 +68,20 @@ export function useBot(): BotHook {
     []
   );
 
-  const connect = useCallback(() => {
+  const connect = useCallback((generation: number) => {
+    if (generationRef.current !== generation) return;
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
-    const ws = new WebSocket(WS_URL);
+    const ws = new WebSocket(getWebSocketUrl());
     wsRef.current = ws;
 
     ws.onopen = () => {
+      if (generationRef.current !== generation) return;
       addLog("success", "Console connected to server.");
     };
 
     ws.onmessage = (ev) => {
+      if (generationRef.current !== generation) return;
       try {
         const msg = JSON.parse(ev.data);
         switch (msg.type) {
@@ -100,22 +102,32 @@ export function useBot(): BotHook {
     };
 
     ws.onclose = () => {
+      if (generationRef.current !== generation) return;
       addLog("warn", "Console disconnected. Reconnecting in 3s...");
-      reconnectRef.current = setTimeout(connect, 3000);
+      reconnectRef.current = setTimeout(() => {
+        reconnectRef.current = null;
+        connect(generation);
+      }, 3000);
     };
 
     ws.onerror = () => {
+      if (generationRef.current !== generation) return;
       addLog("error", "WebSocket error. Check server connection.");
     };
   }, [addLog]);
 
   useEffect(() => {
-    connect();
+    if (!enabled) return;
+    const generation = ++generationRef.current;
+    connect(generation);
     return () => {
+      generationRef.current += 1;
       if (reconnectRef.current) clearTimeout(reconnectRef.current);
+      reconnectRef.current = null;
       wsRef.current?.close();
+      wsRef.current = null;
     };
-  }, [connect]);
+  }, [connect, enabled]);
 
   const sendCommand = useCallback((cmd: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {

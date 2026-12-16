@@ -41,7 +41,7 @@ const SPLASHES = [
 const SPLASH = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
 
 interface HomeProps {
-  onNavigate: (page: "console" | "ping") => void;
+  onNavigate: (page: "bot" | "console" | "ping") => void;
 }
 
 function NavBtn({
@@ -276,9 +276,14 @@ export function Home({ onNavigate }: HomeProps) {
             width: "100%",
           }}
         >
-          <NavBtn onClick={() => onNavigate("console")} accent="#4ade80">
+          <NavBtn onClick={() => onNavigate("bot")} accent="#4ade80">
             <span style={{ fontSize: 12 }}>▶</span>
-            Eagleer Control
+            Bot Control
+          </NavBtn>
+
+          <NavBtn onClick={() => onNavigate("console")} accent="#38bdf8">
+            <span style={{ fontSize: 12 }}>⌘</span>
+            Console
           </NavBtn>
 
           <NavBtn onClick={() => onNavigate("ping")} accent="#38bdf8">
